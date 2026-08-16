@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wohin gehen wir? 🍸</title>
+<meta name="description" content="3 Ecken, 9 Bars, 1 Entscheidung – such dir aus, wo wir uns treffen.">
+<meta property="og:title" content="Wohin gehen wir? 🍸">
+<meta property="og:description" content="3 Ecken, 9 Bars, 1 Entscheidung – such dir aus, wo wir uns treffen.">
+<meta property="og:type" content="website">
+<!-- Optional für ein Vorschaubild in WhatsApp: <meta property="og:image" content="https://DEINE-URL/vorschau.jpg"> -->
+<meta name="theme-color" content="#FFF3EA">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,600;1,9..144,700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#FFF3EA; --ink:#2B1D2E; --muted:#7B6B79; --soft-ink:#4B3B4D;
+    --card:#FFFFFF; --line:#F1E1D6; --sun:#FFC857; --water:#CDE6F4;
+    --k:#1F8A5B; --ksoft:#DDF3E4;              /* Kiez-Farbe, wird per JS gesetzt */
+    --shadow:0 12px 30px rgba(43,29,46,.10);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:'Nunito',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.4}
+  body[data-kiez="schanze"]{--k:#1F8A5B;--ksoft:#DDF3E4}
+  body[data-kiez="reeperbahn"]{--k:#E0367A;--ksoft:#FBDCE8}
+  body[data-kiez="ottensen"]{--k:#1B7F8C;--ksoft:#D8EEF1}
+  .wrap{max-width:520px;margin:0 auto;padding:30px 18px 130px}
+
+  /* Hero */
+  .eyebrow{margin:0 0 8px;font-size:.84rem;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
+  h1{margin:0 0 12px;font-family:'Fraunces',Georgia,serif;font-style:italic;font-weight:600;font-size:clamp(2.2rem,9.5vw,3rem);line-height:1.02;letter-spacing:-.01em}
+  h1 em{font-style:inherit;background:linear-gradient(transparent 62%,var(--sun) 62%);padding:0 .06em}
+  .lede{margin:0;font-size:1.02rem;color:var(--soft-ink)}
+
+  /* Karte */
+  .map{position:relative;margin:22px 0 6px;aspect-ratio:36/23;border-radius:26px;overflow:hidden;background:#fff;box-shadow:var(--shadow)}
+  .map svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .pin{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:6px;cursor:pointer;font:inherit;color:var(--ink);-webkit-tap-highlight-color:transparent}
+  .pin .dot{width:60px;height:60px;border-radius:50%;background:#fff;border:3px solid var(--pc);display:grid;place-items:center;font-size:1.65rem;box-shadow:0 8px 18px rgba(43,29,46,.16);transition:transform .25s cubic-bezier(.2,.8,.2,1),background .2s}
+  .pin .lbl{font-weight:800;font-size:.86rem;background:#fff;padding:3px 10px;border-radius:999px;box-shadow:0 2px 8px rgba(43,29,46,.10);transition:background .2s,color .2s;white-space:nowrap}
+  .pin:hover .dot{transform:scale(1.06)}
+  .pin[aria-pressed="true"] .dot{background:var(--pc);transform:scale(1.14)}
+  .pin[aria-pressed="true"] .lbl{background:var(--pc);color:#fff}
+  .pin:focus-visible .dot{outline:3px solid var(--sun);outline-offset:3px}
+  .hint{margin:8px 4px 0;text-align:center;font-weight:800;color:var(--muted);font-size:.9rem;transition:opacity .3s}
+  .hint.hide{opacity:0;height:0;margin:0;overflow:hidden}
+
+  /* Bars */
+  .bars{display:none}
+  .bars.show{display:block;animation:rise .45s cubic-bezier(.2,.8,.2,1)}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .kiez-head{margin:26px 0 12px}
+  .kiez-head h2{margin:0;font-family:'Fraunces',Georgia,serif;font-style:italic;font-weight:700;font-size:1.75rem;color:var(--k)}
+  .kiez-head p{margin:4px 0 0;color:var(--muted);font-weight:700}
+  .card{background:var(--card);border-radius:22px;overflow:hidden;box-shadow:var(--shadow);margin:14px 0;border:3px solid transparent;transition:border-color .2s,transform .2s}
+  .card.selected{border-color:var(--k)}
+  .media{position:relative;aspect-ratio:16/10;background:var(--ksoft);overflow:hidden}
+  .media img{width:100%;height:100%;object-fit:cover;display:block}
+  .tile{position:absolute;inset:0;display:grid;place-items:center;font-size:3.6rem;background:
+        radial-gradient(circle at 18% 22%,rgba(255,255,255,.75),transparent 42%),
+        radial-gradient(circle at 85% 90%,rgba(255,255,255,.45),transparent 40%),var(--ksoft)}
+  .tile .ghost{position:absolute;left:14px;bottom:4px;font-family:'Fraunces',Georgia,serif;font-style:italic;font-weight:600;font-size:2.6rem;color:var(--k);opacity:.16;white-space:nowrap;pointer-events:none}
+  .media.hasimg .tile{display:none}
+  .badge{position:absolute;top:12px;left:12px;background:var(--k);color:#fff;font-weight:800;font-size:.78rem;padding:5px 10px;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.15);display:none}
+  .card.selected .badge{display:inline-block}
+  .body{padding:14px 16px 16px}
+  h3{margin:0;font-size:1.25rem;font-weight:800;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .street{font-size:.78rem;color:var(--muted);font-weight:700;white-space:nowrap}
+  .desc{margin:8px 0 10px;color:var(--soft-ink)}
+  .tags{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+  .tags li{font-size:.76rem;font-weight:800;background:var(--ksoft);color:var(--k);padding:4px 10px;border-radius:999px}
+  .hours{margin:0 0 12px;font-size:.85rem;color:var(--muted);font-weight:700}
+  .actions{display:flex;gap:8px}
+  .btn-map{flex:1;text-align:center;text-decoration:none;color:var(--ink);background:#F6EDE6;border-radius:999px;padding:11px 10px;font-weight:800;font-size:.9rem}
+  .btn-map:hover{background:#F0E3DA}
+  .btn-pick{flex:1.25;background:var(--ink);color:#fff;border:0;border-radius:999px;padding:11px 10px;font:inherit;font-weight:800;font-size:.95rem;cursor:pointer;transition:background .2s,transform .1s}
+  .btn-pick:active{transform:scale(.97)}
+  .card.selected .btn-pick{background:var(--k)}
+  .btn-pick:focus-visible,.btn-map:focus-visible,.dice button:focus-visible,.btn-send:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+
+  .dice{margin:26px 0 0;text-align:center}
+  .dice button{background:none;border:2px dashed #E3CFC2;color:var(--soft-ink);border-radius:999px;padding:10px 16px;font:inherit;font-weight:800;cursor:pointer}
+  .dice button:hover{border-color:var(--k);color:var(--k)}
+  .foot{margin:34px 0 0;text-align:center;font-size:.78rem;color:var(--muted);font-weight:700}
+
+  /* Sticky Leiste */
+  .stickybar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;align-items:center;gap:12px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:rgba(255,255,255,.93);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);transform:translateY(120%);transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+  .stickybar.show{transform:none}
+  .stickybar .inner{max-width:520px;margin:0 auto;width:100%;display:flex;align-items:center;gap:12px}
+  .pick{flex:1;min-width:0}
+  .pick small{display:block;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .pick strong{display:block;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .btn-send{flex:none;background:#25D366;color:#fff;text-decoration:none;font-weight:800;padding:12px 16px;border-radius:999px;box-shadow:0 8px 18px rgba(37,211,102,.35);white-space:nowrap}
+  .btn-send:active{transform:scale(.97)}
+
+  .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-weight:800;font-size:.9rem;opacity:0;transition:.3s;z-index:30;pointer-events:none;white-space:nowrap}
+  .toast.show{opacity:1;transform:translateX(-50%)}
+
+  .confetti{position:fixed;top:-12px;width:10px;height:14px;border-radius:2px;z-index:40;pointer-events:none;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:.9}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <p class="eyebrow" id="eyebrow">Hey du 👋 · eine kleine Frage</p>
+    <h1 id="hello">Wohin gehen wir?</h1>
+    <p class="lede">Ich hab drei Ecken und neun Bars rausgesucht. Tipp auf einen Kiez, such dir eine Bar aus – um den Rest kümmer ich mich. 🍸</p>
+  </header>
+
+  <section aria-label="Kiez auswählen">
+    <div class="map" id="map">
+      <svg viewBox="0 0 360 230" aria-hidden="true">
+        <defs>
+          <pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse">
+            <circle cx="2" cy="2" r="1.4" fill="#F1E2D8"/>
+          </pattern>
+        </defs>
+        <rect width="360" height="230" fill="#FFFDF9"/>
+        <rect width="360" height="230" fill="url(#dots)"/>
+        <!-- ein paar Straßen, ganz zart -->
+        <path d="M40 60 C 120 40, 210 70, 330 30" fill="none" stroke="#F0DDD1" stroke-width="3" stroke-linecap="round"/>
+        <path d="M20 130 C 100 120, 170 150, 300 122" fill="none" stroke="#F0DDD1" stroke-width="3" stroke-linecap="round"/>
+        <path d="M290 30 C 270 90, 260 130, 250 160" fill="none" stroke="#F0DDD1" stroke-width="3" stroke-linecap="round"/>
+        <path d="M60 110 C 70 60, 120 50, 150 20" fill="none" stroke="#F0DDD1" stroke-width="3" stroke-linecap="round"/>
+        <!-- Reeperbahn als kleiner Neon-Strich -->
+        <path d="M205 156 L 300 148" fill="none" stroke="#F8B7D0" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 9"/>
+        <!-- Elbe -->
+        <path d="M0 196 C 90 182, 140 210, 220 190 C 280 176, 320 182, 360 170 L 360 230 L 0 230 Z" fill="#CDE6F4"/>
+        <path d="M0 200 C 90 186, 140 214, 220 194 C 280 180, 320 186, 360 174" fill="none" stroke="#B9DAF0" stroke-width="2" stroke-dasharray="4 8"/>
+        <text x="272" y="215" font-family="Fraunces, Georgia, serif" font-style="italic" font-size="14" fill="#5C93B8">Elbe</text>
+        <text x="110" y="205" font-size="16">⛴️</text>
+      </svg>
+      <button class="pin" data-kiez="ottensen" style="--x:19%;--y:47%;--pc:#1B7F8C" aria-pressed="false"><span class="dot">🧺</span><span class="lbl">Ottensen</span></button>
+      <button class="pin" data-kiez="schanze" style="--x:79%;--y:23%;--pc:#1F8A5B" aria-pressed="false"><span class="dot">🌿</span><span class="lbl">Schanze</span></button>
+      <button class="pin" data-kiez="reeperbahn" style="--x:66%;--y:66%;--pc:#E0367A" aria-pressed="false"><span class="dot">🌃</span><span class="lbl">Reeperbahn</span></button>
+    </div>
+    <p class="hint" id="hint">👆 Tipp auf einen Kiez</p>
+  </section>
+
+  <section class="bars" id="bars" aria-live="polite">
+    <div class="kiez-head"><h2 id="kiez-title"></h2><p id="kiez-tag"></p></div>
+    <div id="cards"></div>
+  </section>
+
+  <p class="dice"><button type="button" id="random">🎲 Kann mich nicht entscheiden – überrasch mich</button></p>
+  <p class="foot">Mit ♥ zusammengestellt · Öffnungszeiten ohne Gewähr</p>
+</main>
+
+<div class="stickybar" id="sticky">
+  <div class="inner">
+    <div class="pick"><small>Deine Wahl</small><strong id="pick-name">–</strong></div>
+    <a class="btn-send" id="send" href="#" target="_blank" rel="noopener">Bescheid geben 💬</a>
+  </div>
+</div>
+<div class="toast" id="toast">WhatsApp öffnet sich – nur noch abschicken 💌</div>
+
+<script>
+  // ---------- Einstellungen per Link ----------
+  // ?name=Anna      -> persönliche Anrede
+  // ?von=Fabian     -> dein Name auf dem Button (Standard: Fabian)
+  // ?to=4917xxxxxxx -> deine WhatsApp-Nummer (international, ohne + und ohne führende 0),
+  //                    dann geht die Antwort direkt in euren Chat. Ohne "to" wählt sie den Chat selbst aus.
+  const params   = new URLSearchParams(location.search);
+  const herName  = (params.get('name') || '').trim().slice(0, 30);
+  const fromName = (params.get('von')  || 'Fabian').trim().slice(0, 30);
+  const toNumber = (params.get('to')   || '').replace(/\D/g, '');
+
+  const KIEZE = {
+    schanze:    { name:'Schanze',    emoji:'🌿', prep:'in der Schanze',  tagline:'Lässig, lebendig, ein bisschen wild – Cornern inklusive.' },
+    reeperbahn: { name:'Reeperbahn', emoji:'🌃', prep:'auf St. Pauli',   tagline:'Kiez, aber die guten Ecken: Seitenstraßen statt Trubel.' },
+    ottensen:   { name:'Ottensen',   emoji:'🧺', prep:'in Ottensen',     tagline:'Gemütlich, charmant, ein bisschen wie Kurzurlaub.' },
+  };
+
+  // Bild-URLs kannst du jederzeit austauschen (z. B. Google Maps → Foto → Rechtsklick → Bildadresse kopieren).
+  const BARS = [
+    // ---- Schanze ----
+    { id:'katze', kiez:'schanze', name:'Katze', emoji:'🐱', street:'Schulterblatt 88',
+      desc:'Die Schanze-Institution: kleine Bar, große Caipis, immer voll und immer gute Laune. Wer keinen Platz findet, cornert davor.',
+      tags:['Caipi-Happy-Hour bis 22','laut & lebendig','nur Bargeld'], hours:'täglich ab 12',
+      img:'https://www.genussguide-hamburg.com/wp-content/uploads/2026/07/die-katze-kult-waehrend-tagsueber-ordentlich-platz-1000x709.jpeg',
+      q:'Katze Schulterblatt 88 Hamburg', pid:'ChIJPzf68UKPsUcRGrDvATMdU1k' },
+    { id:'goldfischglas', kiez:'schanze', name:'Goldfischglas', emoji:'🐠', street:'Bartelsstraße 30',
+      desc:'Retro-Lounge mit dem vielleicht längsten Tresen der Schanze, gute Drinks zu fairen Preisen und Fr/Sa Minidisco im Keller.',
+      tags:['Retro-Lounge','Happy Hour bis 22','Fr/Sa Minidisco'], hours:'täglich ab 14',
+      img:null, q:'GoldFischGlas Bartelsstraße 30 Hamburg', pid:'ChIJVTwEKpGFsUcRk8PTsLwnqTU' },
+    { id:'blattgold', kiez:'schanze', name:'Blattgold', emoji:'✨', street:'Schulterblatt 83',
+      desc:'Hübsches Ecklokal direkt auf dem Schulterblatt: Negroni, Gin Basil Smash, Mezcal-Cocktails – und richtig gutes Veggie-Essen, falls wir Hunger kriegen.',
+      tags:['Cocktails','etwas ruhiger','auch Essen'], hours:'Mi–So ab 17 (Sa/So schon vormittags) · Mo/Di zu',
+      img:'https://www.genussguide-hamburg.com/wp-content/uploads/2026/07/im-blattgold-bekommt-hervorragende-veggiekache-ka-1000x1333.jpeg',
+      q:'Blattgold Schulterblatt 83 Hamburg', pid:'ChIJm40mrQ2PsUcRhSkaifDZGoE' },
+
+    // ---- Reeperbahn / St. Pauli ----
+    { id:'chugclub', kiez:'reeperbahn', name:'The Chug Club', emoji:'🌵', street:'Taubenstraße 13',
+      desc:'Kult-Cocktailbar in der Seitenstraße: kleine Tequila-Drinks („Chugs“) zum Durchprobieren, grüner Samt, gedimmtes Licht – viele sagen: beste Drinks der Stadt.',
+      tags:['Tequila & Mezcal','Chug-Menü','gemütlich'], hours:'täglich ab 18',
+      img:'https://www.genussguide-hamburg.com/wp-content/uploads/2026/02/betty-kupsas-bar-st-pauli-kult-1500x937.jpeg',
+      q:'The Chug Club Taubenstraße 13 Hamburg', pid:'ChIJpbWaX3KPsUcRsuM3AO3YIyk' },
+    { id:'moewe', kiez:'reeperbahn', name:'Möwe Sturzflug', emoji:'🪶', street:'Clemens-Schultz-Straße 96',
+      desc:'Wohnzimmer-Bar mit Retro-Sofas, Omas Stehlampen und Lampions draußen. Die Cocktails heißen hier „Crystal Möth“ oder „Earl Möwenborough“.',
+      tags:['Vintage-Sofas','draußen sitzen','faire Preise'], hours:'Mo–Sa ab 19 · So zu',
+      img:null, q:'Möwe Sturzflug Clemens-Schultz-Straße 96 Hamburg', pid:'ChIJMR1atG2PsUcRzkFKaROg_sM' },
+    { id:'pelican', kiez:'reeperbahn', name:'Pelican Bar', emoji:'🦩', street:'Am Brunnenhof 2–4',
+      desc:'Die kleine Schwester der Katze auf St. Pauli: Miami-80s-Interieur, Highballs, Craft Beer vom Hahn, Happy Hour bis 21 Uhr – und ein Stück weg vom Trubel.',
+      tags:['Katze-Familie','Happy Hour bis 21','Terrasse'], hours:'täglich ab 14',
+      img:'https://static.wixstatic.com/media/5fdd45_bc3ab204b317470695cbc0d3eef271a6~mv2.jpg/v1/fill/w_1200,h_675,al_c,q_80/image00001.jpg',
+      q:'Pelican Bar Am Brunnenhof 2 Hamburg', pid:'ChIJQ6t4hKGPsUcRGxNguZmFOFI' },
+
+    // ---- Ottensen ----
+    { id:'laundrette', kiez:'ottensen', name:'Laundrette', emoji:'🧺', street:'Ottenser Hauptstraße 56',
+      desc:'Waschsalon, Café und Bar in einem: Espresso Martini neben der Trommel, draußen sitzen – und am Wochenende wird zwischen den Trocknern getanzt.',
+      tags:['Waschsalon-Bar','Espresso Martini','draußen sitzen'], hours:'täglich ab 12',
+      img:'https://www.laundrette.de/wp-content/uploads/2020/01/Gin-Regal.jpg',
+      q:'Laundrette Ottenser Hauptstraße 56 Hamburg', pid:'ChIJrePJQYWFsUcRYSYBJDqvh0U' },
+    { id:'nicks', kiez:'ottensen', name:'Nick’s Bar', emoji:'🍸', street:'Bahrenfelder Straße 206',
+      desc:'Neue, schicke Cocktailbar in Ottensen: bemalte Decke, Lüster, gemütlich und trotzdem vibey – angeblich der beste Espresso Martini der Stadt.',
+      tags:['Cocktails','schick & gemütlich','klein'], hours:'Di–Sa ab 17 · So/Mo zu',
+      img:null, q:"Nick's Bar Bahrenfelder Straße 206 Hamburg", pid:'ChIJXxJjOgCFsUcRdRGq-E1-M8Q' },
+    { id:'familieneck', kiez:'ottensen', name:'Familien-Eck', emoji:'🪩', street:'Friedensallee 2–4',
+      desc:'Ottensens Lieblingskneipe: rotes Licht, orientalische Lampen, faire Preise – und ab und zu legt jemand in der wohl kleinsten DJ-Booth der Stadt auf.',
+      tags:['gemütlich','Whisky Sour','manchmal DJ'], hours:'täglich ab 16',
+      img:null, q:'Familien-Eck Friedensallee 2 Hamburg', pid:'ChIJz4P2vY-FsUcRnR-ETsCUJSk' },
+  ];
+
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const mapsUrl = (b) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.q)}&query_place_id=${b.pid}`;
+
+  let currentKiez = null;
+  let selectedBar = null;
+
+  // Anrede
+  if (herName) {
+    $('#hello').innerHTML = `Wohin gehen wir, <em>${esc(herName)}</em>?`;
+    $('#eyebrow').textContent = `Hey ${herName} 👋 · eine kleine Frage`;
+  }
+  $('#send').textContent = `An ${fromName} schicken 💬`;
+
+  // ---------- Kiez wählen ----------
+  document.querySelectorAll('.pin').forEach(btn => {
+    btn.addEventListener('click', () => showKiez(btn.dataset.kiez, true));
+  });
+
+  function showKiez(id, scroll) {
+    currentKiez = id;
+    document.body.dataset.kiez = id;
+    document.querySelectorAll('.pin').forEach(p => p.setAttribute('aria-pressed', String(p.dataset.kiez === id)));
+    $('#hint').classList.add('hide');
+    const k = KIEZE[id];
+    $('#kiez-title').textContent = `${k.emoji} ${k.name}`;
+    $('#kiez-tag').textContent = k.tagline;
+    renderCards(id);
+    const bars = $('#bars');
+    bars.classList.remove('show'); void bars.offsetWidth; bars.classList.add('show');
+    if (scroll) setTimeout(() => bars.scrollIntoView({behavior:'smooth', block:'start'}), 60);
+  }
+
+  function renderCards(kiezId) {
+    const wrap = $('#cards');
+    wrap.innerHTML = '';
+    BARS.filter(b => b.kiez === kiezId).forEach(b => {
+      const art = document.createElement('article');
+      art.className = 'card' + (selectedBar === b.id ? ' selected' : '');
+      art.dataset.id = b.id;
+      art.innerHTML = `
+        <div class="media ${b.img ? 'hasimg' : ''}">
+          ${b.img ? `<img src="${esc(b.img)}" alt="${esc(b.name)}" loading="lazy" referrerpolicy="no-referrer">` : ''}
+          <div class="tile"><span class="ghost">${esc(b.name)}</span><span>${b.emoji}</span></div>
+          <span class="badge">✓ deine Wahl</span>
+        </div>
+        <div class="body">
+          <h3><span>${b.emoji} ${esc(b.name)}</span><span class="street">${esc(b.street)}</span></h3>
+          <p class="desc">${esc(b.desc)}</p>
+          <ul class="tags">${b.tags.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+          <p class="hours">🕘 ${esc(b.hours)}</p>
+          <div class="actions">
+            <a class="btn-map" href="${mapsUrl(b)}" target="_blank" rel="noopener">📍 Maps</a>
+            <button type="button" class="btn-pick" aria-pressed="${selectedBar === b.id}">${selectedBar === b.id ? 'Ausgewählt ✓' : 'Die nehm ich ✨'}</button>
+          </div>
+        </div>`;
+      const img = art.querySelector('img');
+      if (img) img.addEventListener('error', () => art.querySelector('.media').classList.remove('hasimg'));
+      art.querySelector('.btn-pick').addEventListener('click', () => pickBar(b.id));
+      wrap.appendChild(art);
+    });
+  }
+
+  // ---------- Bar wählen ----------
+  function pickBar(id) {
+    selectedBar = id;
+    const b = BARS.find(x => x.id === id);
+    const k = KIEZE[b.kiez];
+    document.querySelectorAll('.card').forEach(c => {
+      const on = c.dataset.id === id;
+      c.classList.toggle('selected', on);
+      const btn = c.querySelector('.btn-pick');
+      btn.setAttribute('aria-pressed', String(on));
+      btn.textContent = on ? 'Ausgewählt ✓' : 'Die nehm ich ✨';
+    });
+    $('#pick-name').textContent = `${b.emoji} ${b.name} · ${k.name}`;
+    const msg = `Ich hab gewählt 🎉 ${b.emoji} ${b.name} ${k.prep} – ich freu mich! 🍸`;
+    $('#send').href = `https://wa.me/${toNumber}?text=${encodeURIComponent(msg)}`;
+    $('#sticky').classList.add('show');
+  }
+
+  $('#send').addEventListener('click', () => {
+    if (!selectedBar) return;
+    confetti();
+    const t = $('#toast'); t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2600);
+  });
+
+  // ---------- Überrasch mich ----------
+  $('#random').addEventListener('click', () => {
+    const b = BARS[Math.floor(Math.random() * BARS.length)];
+    showKiez(b.kiez, false);
+    pickBar(b.id);
+    const card = document.querySelector(`.card[data-id="${b.id}"]`);
+    if (card) setTimeout(() => card.scrollIntoView({behavior:'smooth', block:'center'}), 80);
+  });
+
+  // ---------- Konfetti ----------
+  function confetti() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const colors = ['#FFC857','#E0367A','#1F8A5B','#1B7F8C','#FF8A5B','#7C4DFF'];
+    for (let i = 0; i < 36; i++) {
+      const s = document.createElement('span');
+      s.className = 'confetti';
+      s.style.left = Math.random() * 100 + 'vw';
+      s.style.background = colors[i % colors.length];
+      s.style.animationDuration = (1.6 + Math.random() * 1.2) + 's';
+      s.style.animationDelay = (Math.random() * .4) + 's';
+      s.style.transform = `rotate(${Math.random() * 360}deg)`;
+      document.body.appendChild(s);
+      setTimeout(() => s.remove(), 3200);
+    }
+  }
+</script>
+</body>
+</html>
